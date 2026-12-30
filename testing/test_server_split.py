@@ -44,8 +44,11 @@ class TestServerSplit(unittest.TestCase):
 
     @patch("eceasy_server.streaming.shelve.open")
     @patch("eceasy_server.streaming.get_related_questions", return_value=["Q1?"])
-    @patch("eceasy_server.streaming.search_with_duckduckgo", return_value=[])
-    @patch("eceasy_server.streaming.get_rag_context", return_value=[{"snippet": "ctx", "url": "u", "name": "n"}])
+    @patch("eceasy_server.streaming.search_with_duckduckgo_detailed", return_value=([], ""))
+    @patch(
+        "eceasy_server.streaming.get_rag_context_with_limit",
+        return_value=[{"snippet": "ctx", "url": "u", "name": "n"}],
+    )
     def test_stream_response_emits_all_markers_with_images(
         self,
         _mock_rag,

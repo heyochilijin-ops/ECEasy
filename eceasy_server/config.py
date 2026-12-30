@@ -60,6 +60,11 @@ STOP_WORDS = [
     "\nSources:\n",
 ]
 
+# Total output budget for a single answer (reasoning tokens are included by
+# some providers, e.g. Ollama). Kept configurable so a reasoning-heavy model
+# can be given a larger budget without code changes.
+LLM_MAX_TOKENS = int(os.environ.get("LLM_MAX_TOKENS", "1024"))
+
 
 def resolve_reference_count(query: str) -> int:
     default_count = max(REFERENCE_COUNT_MIN, min(REFERENCE_COUNT_MAX, REFERENCE_COUNT_DEFAULT))

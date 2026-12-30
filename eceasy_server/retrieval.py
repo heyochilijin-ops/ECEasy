@@ -48,11 +48,21 @@ def get_rag_context_with_limit(query: str, k: int) -> List[dict]:
         return get_rag_context(query)
 
 
-def search_with_duckduckgo(query: str, max_results: int) -> List[dict]:
+def search_with_duckduckgo_detailed(query: str, max_results: int) -> tuple[List[dict], str]:
+    """Run the DuckDuckGo web fallback and report its status explicitly.
+
+    Returns ``(results, error)`` where ``error`` is an empty string on success
+    (even if zero results were found) and a human-readable message when the
+    search is disabled or failed, so the caller can surface a visible warning
+    instead of silently treating it as "no information".
+    """
     if not DDGS:
-        return []
+        msg = "web search is disabled (duckduckgo_search/ddgs not installed)"
+        logger.warning(f"DuckDuckGo: {msg}")
+        return [], msg
 
     safe_max_results = max(1, int(max_results))
+    last_error = ""
 
     try:
         results = []
@@ -65,10 +75,15 @@ def search_with_duckduckgo(query: str, max_results: int) -> List[dict]:
                         if results:
                             break
             except Exception as e:
+                last_error = str(e)
                 logger.warning(f"DuckDuckGo attempt {attempt + 1} failed: {e}")
 
-        logger.info(f"DuckDuckGo found {len(results)} results")
+        if not results and last_error:
+            msg = f"web search failed after 3 attempts ({last_error})"
+            logger.warning(f"DuckDuckGo: {msg}")
+            return [], msg
 
+        logger.info(f"DuckDuckGo found {len(results)} results")
         return [
             {
                 "id": str(uuid.uuid4()),
@@ -77,10 +92,29 @@ def search_with_duckduckgo(query: str, max_results: int) -> List[dict]:
                 "snippet": r.get("body", ""),
             }
             for r in results
-        ]
+        ], ""
     except Exception as e:
-        logger.warning(f"DuckDuckGo search failed: {e}")
-        return []
+        msg = f"web search failed ({e})"
+        logger.warning(f"DuckDuckGo: {msg}")
+        return [], msg
+
+
+def search_with_duckduckgo(query: str, max_results: int) -> List[dict]:
+    """Backward-compatible wrapper that returns only the results list."""
+    return search_with_duckduckgo_detailed(query, max_results)[0]
+
+
+def rag_index_available() -> bool:
+    """Whether the configured knowledge index is loaded and queryable."""
+    try:
+        if KNOWLEDGE == "faiss":
+            from faiss_rag import is_faiss_index_available
+
+            return bool(is_faiss_index_available())
+        # ChromaDB legacy mode has no eager index load; assume available.
+        return True
+    except Exception:
+        return False
 
 
 def _clean_related_question(text: str) -> str:
