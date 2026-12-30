@@ -10,6 +10,7 @@ python-dotenv==1.2.1                     # Load environment variables from .env
 # --- LLM Provider Integration ---
 openai==1.109.1                          # OpenAI API client (GPT-4, GPT-5 models)
 ddgs==9.10.0                             # DuckDuckGo search (web fallback for RAG)
+primp==0.15.0                            # pin ddgs' HTTP impersonation layer (newer versions break the fallback)
 
 # --- FastAPI Request Validation & Serialization ---
 pydantic==2.12.5                         # Data validation using Python type hints

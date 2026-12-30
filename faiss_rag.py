@@ -253,6 +253,11 @@ except Exception as e:
     print(f"[WARNING] Could not load FAISS index: {e}. FAISS RAG will be disabled.")
 
 
+def is_faiss_index_available() -> bool:
+    """True if a FAISS index was loaded successfully at import time."""
+    return _vectorstore is not None
+
+
 def get_rag_context(query: str, k: int | None = None):
     """
     Retrieve relevant document chunks from the FAISS index for the given query.
